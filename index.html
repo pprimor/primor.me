@@ -34,9 +34,27 @@
       li span { color: var(--muted); min-width: 5rem; }
       a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 0.2em; }
       a:hover { text-decoration-color: currentColor; }
+      main { transform-origin: 50% 40%; }
+      #magic { display: flex; align-items: center; gap: 1rem; margin-top: 4rem; color: var(--muted); min-height: 72px; }
+      #magic[hidden], #magic-qr[hidden] { display: none; }
+      #magic-qr { width: 72px; height: 72px; flex: none; }
+      #magic-line { opacity: 0; transition: opacity 0.4s; }
     </style>
   </head>
   <body>
+    <!--
+      Hello, reader of source. Yes, there is a trick. Here is how it works,
+      since you were going to find out anyway.
+
+      After you have stayed ten seconds, this page opens one room on a relay and
+      shows you a QR code. Scan it and your phone opens the same room: two
+      sockets, one room. Your phone reports how it is tilted, and this page
+      leans to match. Shake it and the letters of my name leave. The relay only
+      passes messages along. It keeps nothing. When you both leave, the room is
+      gone.
+
+      No cookies, no storage, no logs. Just a little theatre.
+    -->
     <main>
       <header>
         <h1>Pedro Primor</h1>
@@ -58,5 +76,10 @@
         </ul>
       </section>
     </main>
+    <div id="magic" hidden>
+      <div id="magic-qr" role="img" aria-label="QR code to connect your phone" hidden></div>
+      <p id="magic-line" aria-live="polite"></p>
+    </div>
+    <script type="module" src="/src/magic/desktop.ts"></script>
   </body>
 </html>
