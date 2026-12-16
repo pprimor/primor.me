@@ -16,6 +16,8 @@ export const lines = {
   phoneFallback: "Fair. Drag your finger here instead.",
   phoneEnded: "This trick has already ended. The magician has left.",
   phoneFull: "Someone else is already holding the other end.",
+  qrAlt: "QR code to connect your phone",
+  consoleNote: "This page has a trick. It needs a phone, and a little patience.",
 } as const;
 
 export function shakeLine(count: number): string {

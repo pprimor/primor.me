@@ -35,9 +35,11 @@
       a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 0.2em; }
       a:hover { text-decoration-color: currentColor; }
       main { transform-origin: 50% 40%; }
-      #magic { display: flex; align-items: center; gap: 1rem; margin-top: 4rem; color: var(--muted); min-height: 72px; }
-      #magic[hidden], #magic-qr[hidden] { display: none; }
-      #magic-qr { width: 72px; height: 72px; flex: none; }
+      #magic { display: flex; align-items: center; gap: 1rem; margin-top: 4rem; color: var(--muted); }
+      #magic.has-qr { min-height: 100px; }
+      #magic-qr[hidden] { display: none; }
+      /* Dark modules on a light field in both colour schemes, so scanners never see an inverted code. */
+      #magic-qr { flex: none; padding: 6px; background: #fcfcfc; border-radius: 4px; line-height: 0; }
       #magic-line { opacity: 0; transition: opacity 0.4s; }
     </style>
   </head>
@@ -76,8 +78,8 @@
         </ul>
       </section>
     </main>
-    <div id="magic" hidden>
-      <div id="magic-qr" role="img" aria-label="QR code to connect your phone" hidden></div>
+    <div id="magic">
+      <div id="magic-qr" role="img" hidden></div>
       <p id="magic-line" aria-live="polite"></p>
     </div>
     <script type="module" src="/src/magic/desktop.ts"></script>

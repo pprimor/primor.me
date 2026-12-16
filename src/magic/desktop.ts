@@ -30,21 +30,14 @@ function runComputer(): void {
   let persistent = ""; // the finale text a reaction must restore (qrPrompt / hello / phoneLeft / ...)
   let connected = false;
   let reactionTimer: number | undefined;
-  let hideTimer: number | undefined;
 
-  console.log("Psst. The page has a trick, and it needs a phone. Stay a little while.");
+  console.log(lines.consoleNote);
+  qrSlot.setAttribute("aria-label", lines.qrAlt);
 
-  // --- the slot: `#magic` is shown only while it has something to show -----------------
+  // --- the slot: `#magic-line` stays rendered so its live region is always announced ----
 
   function say(text: string): void {
-    clearTimeout(hideTimer);
-    if (text) magic!.hidden = false;
     line.say(text);
-    if (!text) {
-      hideTimer = window.setTimeout(() => {
-        if (qrSlot!.hidden) magic!.hidden = true;
-      }, 450);
-    }
   }
 
   function setFinale(text: string): void {
@@ -100,6 +93,21 @@ function runComputer(): void {
   let shakes = 0;
   let fallback = false;
 
+  function showQr(on: boolean): void {
+    qrSlot!.hidden = !on;
+    magic!.classList.toggle("has-qr", on);
+  }
+
+  // Ease the page back to flat, then stop the loop.
+  function settle(): void {
+    rotation = { x: 0, y: 0 };
+    clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => {
+      stopTilt?.();
+      stopTilt = null;
+    }, SETTLE_MS);
+  }
+
   function openRoom(): void {
     const id = newRoomId();
     const scheme = location.protocol === "https:" ? "wss" : "ws";
@@ -110,15 +118,15 @@ function runComputer(): void {
         const { renderSVG } = await import("uqr");
         if (ws.readyState !== WebSocket.OPEN) return;
         qrSlot!.innerHTML = renderSVG(`${location.origin}/p?r=${id}`, {
-          blackColor: "currentColor",
-          whiteColor: "transparent",
+          blackColor: "#3a3a3a",
+          whiteColor: "#fcfcfc",
+          border: 2,
         });
         const svg = qrSlot!.querySelector("svg");
-        svg?.setAttribute("width", "72");
-        svg?.setAttribute("height", "72");
+        svg?.setAttribute("width", "88");
+        svg?.setAttribute("height", "88");
         svg?.setAttribute("aria-hidden", "true");
-        qrSlot!.hidden = false;
-        magic!.hidden = false;
+        showQr(true);
         setFinale(lines.qrPrompt);
       } catch {
         ws.close();
@@ -133,7 +141,7 @@ function runComputer(): void {
           if (connected) return; // a phone briefly dropping and returning: silent
           connected = true;
           fallback = false;
-          qrSlot!.hidden = true;
+          showQr(false);
           setFinale(lines.hello);
           clearTimeout(settleTimer);
           stopTilt ??= startTiltLoop(main!, () => rotation);
@@ -159,13 +167,8 @@ function runComputer(): void {
         case "bye":
           if (!connected) return;
           connected = false;
-          rotation = { x: 0, y: 0 };
-          // Let the page ease back to flat before the loop stops.
-          settleTimer = window.setTimeout(() => {
-            stopTilt?.();
-            stopTilt = null;
-          }, SETTLE_MS);
-          qrSlot!.hidden = false;
+          settle();
+          showQr(true);
           setFinale(lines.phoneLeft);
           break;
         default:
@@ -176,10 +179,8 @@ function runComputer(): void {
     ws.addEventListener("close", () => {
       // Never leave a QR code that can't work.
       connected = false;
-      rotation = { x: 0, y: 0 };
-      stopTilt?.();
-      stopTilt = null;
-      qrSlot!.hidden = true;
+      settle();
+      showQr(false);
       qrSlot!.innerHTML = "";
       setFinale("");
     });

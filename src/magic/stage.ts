@@ -31,6 +31,10 @@ function later(letter: HTMLElement, ms: number, fn: () => void): void {
 function cancel(letter: HTMLElement): void {
   for (const id of timers.get(letter) ?? []) clearTimeout(id);
   timers.set(letter, []);
+  // Never leave a letter displaced or invisible: the caller re-applies from here.
+  letter.style.transition = "none";
+  letter.style.transform = "";
+  letter.style.opacity = "";
 }
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
