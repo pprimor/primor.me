@@ -24,7 +24,12 @@ describe("shakeLine", () => {
 
 describe("shakeReach", () => {
   it("spreads down the page two shakes at a time", () => {
-    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 20].map(shakeReach)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 4, 4]);
+    expect([0, 1, 2, 3, 4, 5, 6].map(shakeReach)).toEqual([1, 1, 2, 2, 3, 3, 4]);
+  });
+
+  it("stops moving once the page says it won't", () => {
+    expect(shakeLine(7)).toBe("That's it. I'm not moving.");
+    expect([7, 8, 20].map(shakeReach)).toEqual([0, 0, 0]);
     expect(shakeReach(-1)).toBe(1);
   });
 });

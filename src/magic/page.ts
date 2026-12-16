@@ -1,6 +1,6 @@
 import { createVisibleClock } from "./clock";
 import { lines, shakeLine, shakeReach } from "./lines";
-import { createLine, prepareName, prepareWords, scatter, wobble } from "./stage";
+import { createLine, prepareName, prepareWords, scatter } from "./stage";
 
 const FINALE_AFTER_MS = 10_000;
 const REACTION_MS = 4_000;
@@ -13,7 +13,8 @@ export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
  * The page's shakeable parts, top down: name letters, role, sentence, contact.
  * Split lazily on the first shake, so the page is untouched until then.
  */
-export function createShakeStage(): (count: number, say: (text: string) => void) => void {
+/** Returns false once the page has stopped moving for good. */
+export function createShakeStage(): (count: number, say: (text: string) => void) => boolean {
   let groups: HTMLElement[][] | null = null;
   const prepare = (): HTMLElement[][] => {
     const name = document.querySelector<HTMLElement>("h1");
@@ -26,13 +27,11 @@ export function createShakeStage(): (count: number, say: (text: string) => void)
   };
   return (count, say) => {
     groups ??= prepare();
+    const reach = shakeReach(count);
+    if (reach > 0) scatter(groups.slice(0, reach).flat(), reducedMotion());
     const line = shakeLine(count);
-    if (line === null) {
-      wobble(groups.flat(), reducedMotion());
-      return;
-    }
-    scatter(groups.slice(0, shakeReach(count)).flat(), reducedMotion());
-    say(line);
+    if (line !== null) say(line);
+    return reach > 0;
   };
 }
 

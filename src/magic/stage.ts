@@ -133,17 +133,3 @@ export function startTiltLoop(target: HTMLElement, getRotation: () => { x: numbe
     target.style.transform = "";
   };
 }
-
-/** A small reluctant shiver, for shakes after the page has given up. */
-export function wobble(letters: HTMLElement[], reducedMotion: boolean): void {
-  if (reducedMotion) return;
-  letters.forEach((letter) => {
-    cancel(letter);
-    letter.style.transition = "transform .12s ease-out";
-    letter.style.transform = `rotate(${rand(-4, 4)}deg)`;
-    later(letter, 140, () => {
-      letter.style.transition = "transform .3s ease-in-out";
-      letter.style.transform = "";
-    });
-  });
-}
