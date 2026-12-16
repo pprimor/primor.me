@@ -28,8 +28,7 @@ export function startSolo(lineEl: HTMLElement): void {
       const a = e.acceleration;
       if (!a || a.x == null || a.y == null || a.z == null) return;
       if (!detect(Math.hypot(a.x, a.y, a.z), performance.now())) return;
-      navigator.vibrate?.(60);
-      shake(shakes++, page.setFinale);
+      if (shake(shakes++, page.setFinale)) navigator.vibrate?.(60);
     });
   }
 

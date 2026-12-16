@@ -22,8 +22,8 @@ export const lines = {
   consoleNote: "This page has a trick. It needs a phone, and a little patience.",
 } as const;
 
-// One line per shake. After the last one the page gives up: no more lines,
-// and the letters only wobble.
+// One line per shake. The last line is said standing still, and after it the
+// page stops moving altogether.
 export const shakeLines = [
   "Please stop.",
   "I had just got settled.",
@@ -43,7 +43,10 @@ export function shakeLine(count: number): string | null {
 /**
  * How many parts of the page the nth shake (0-based) scatters, top down:
  * 1 name, 2 + role, 3 + sentence, 4 + contact list. Grows every two shakes.
+ * 0 from "That's it. I'm not moving." on: nothing moves any more.
  */
 export function shakeReach(count: number): number {
-  return Math.min(4, Math.floor(Math.max(0, count) / 2) + 1);
+  const n = Math.max(0, count);
+  if (n >= shakeLines.length - 1) return 0;
+  return Math.min(4, Math.floor(n / 2) + 1);
 }

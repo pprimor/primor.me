@@ -37,6 +37,8 @@ function runComputer(lineEl: HTMLElement): void {
   // --- the room ------------------------------------------------------------------------
 
   let rotation = { x: 0, y: 0 };
+  // Set once the page has said it is not moving: tilt is ignored until reload.
+  let stopped = false;
   let stopTilt: (() => void) | null = null;
   let settleTimer: number | undefined;
   const shake = createShakeStage();
@@ -136,10 +138,14 @@ function runComputer(lineEl: HTMLElement): void {
           setFinale(lines.noMotion);
           break;
         case "tilt":
+          if (stopped) break;
           rotation = tiltToRotation(msg.b, msg.g, reducedMotion());
           break;
         case "shake":
-          shake(shakes++, setFinale);
+          if (!shake(shakes++, setFinale)) {
+            stopped = true;
+            rotation = { x: 0, y: 0 };
+          }
           break;
         case "bye":
           if (!connected) return;
