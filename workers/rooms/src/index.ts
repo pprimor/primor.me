@@ -19,6 +19,8 @@ export class Room extends DurableObject<Env> {
     const out: { ws: WebSocket; att: Attachment }[] = [];
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === exclude) continue;
+      // getWebSockets() can still list sockets that are closing or dead.
+      if (ws.readyState !== WebSocket.OPEN) continue;
       const att = this.attachmentOf(ws);
       if (att) out.push({ ws, att });
     }
@@ -70,7 +72,12 @@ export class Room extends DurableObject<Env> {
 
     if (decision.kind === "replace") {
       for (const p of present) {
-        if (p.att.role === "phone") p.ws.close(1000, "replaced");
+        if (p.att.role !== "phone") continue;
+        try {
+          p.ws.close(1000, "replaced");
+        } catch {
+          // already dead
+        }
       }
     }
 
@@ -89,7 +96,14 @@ export class Room extends DurableObject<Env> {
     if (m && shouldRelay(from.role, m)) this.send("desk", m, ws);
   }
 
-  async webSocketClose(ws: WebSocket): Promise<void> {
+  async webSocketClose(ws: WebSocket, code: number): Promise<void> {
+    // Complete the close handshake (no web_socket_auto_reply_to_close flag set).
+    // 1005/1006 and other reserved codes can't be sent back.
+    try {
+      ws.close(code >= 1000 && code <= 4999 && ![1004, 1005, 1006, 1015].includes(code) ? code : 1000);
+    } catch {
+      // already closed
+    }
     await this.onLeave(ws);
   }
 
