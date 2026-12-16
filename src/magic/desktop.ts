@@ -1,9 +1,9 @@
 import { newRoomId, parseMsg } from "./protocol";
-import { lines, shakeLine } from "./lines";
+import { lines } from "./lines";
 import { tiltToRotation } from "./motion";
-import { isComputer, reducedMotion, setupPage } from "./page";
+import { isComputer, reducedMotion, setupPage, shakeOnce } from "./page";
 import { startSolo } from "./solo";
-import { prepareName, scatter, startTiltLoop } from "./stage";
+import { prepareName, startTiltLoop } from "./stage";
 
 const SETTLE_MS = 1_500;
 // Desk liveness: the room answers "ping" with "pong" without waking up.
@@ -140,8 +140,7 @@ function runComputer(lineEl: HTMLElement): void {
           break;
         case "shake":
           letters ??= prepareName(h1!);
-          scatter(letters, reducedMotion());
-          setFinale(shakeLine(shakes++));
+          shakeOnce(letters, shakes++, setFinale);
           break;
         case "bye":
           if (!connected) return;

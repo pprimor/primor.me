@@ -1,6 +1,6 @@
 import { createVisibleClock } from "./clock";
-import { lines } from "./lines";
-import { createLine } from "./stage";
+import { lines, shakeLine } from "./lines";
+import { createLine, scatter, wobble } from "./stage";
 
 const FINALE_AFTER_MS = 10_000;
 const REACTION_MS = 4_000;
@@ -8,6 +8,17 @@ const EMAIL = "hello@primor.me";
 
 export const isComputer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Runs the nth shake: scatter with a complaint, or a wobble once the page has given up. */
+export function shakeOnce(letters: HTMLElement[], count: number, say: (text: string) => void): void {
+  const line = shakeLine(count);
+  if (line === null) {
+    wobble(letters, reducedMotion());
+    return;
+  }
+  scatter(letters, reducedMotion());
+  say(line);
+}
 
 export interface Page {
   say(text: string): void;

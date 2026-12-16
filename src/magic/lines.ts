@@ -22,9 +22,20 @@ export const lines = {
   consoleNote: "This page has a trick. It needs a phone, and a little patience.",
 } as const;
 
-export function shakeLine(count: number): string {
-  if (count <= 0) return "Please stop.";
-  if (count === 1) return "I had just got settled.";
-  if (count === 2) return "Fine. Again.";
-  return "You're enjoying this.";
+// One line per shake. After the last one the page gives up: no more lines,
+// and the letters only wobble.
+export const shakeLines = [
+  "Please stop.",
+  "I had just got settled.",
+  "Fine. Again.",
+  "You're enjoying this.",
+  "I'm getting dizzy.",
+  "This is not what a portfolio is for.",
+  "Last one. I mean it.",
+  "That's it. I'm not moving.",
+] as const;
+
+/** The line for the nth shake (0-based), or null once the page has given up. */
+export function shakeLine(count: number): string | null {
+  return shakeLines[Math.max(0, count)] ?? null;
 }

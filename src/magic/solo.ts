@@ -1,7 +1,7 @@
-import { lines, shakeLine } from "./lines";
+import { lines } from "./lines";
 import { createShakeDetector } from "./motion";
-import { reducedMotion, setupPage } from "./page";
-import { prepareName, scatter } from "./stage";
+import { setupPage, shakeOnce } from "./page";
+import { prepareName } from "./stage";
 
 type PermissionApi = { requestPermission?: () => Promise<string> };
 const orientationApi = () => (typeof DeviceOrientationEvent === "undefined" ? undefined : (DeviceOrientationEvent as unknown as PermissionApi));
@@ -30,9 +30,8 @@ export function startSolo(lineEl: HTMLElement): void {
       if (!a || a.x == null || a.y == null || a.z == null) return;
       if (!detect(Math.hypot(a.x, a.y, a.z), performance.now())) return;
       letters ??= prepareName(h1!);
-      scatter(letters, reducedMotion());
       navigator.vibrate?.(60);
-      page.setFinale(shakeLine(shakes++));
+      shakeOnce(letters, shakes++, page.setFinale);
     });
   }
 
