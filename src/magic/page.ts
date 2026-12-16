@@ -12,6 +12,8 @@ export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
 export interface Page {
   say(text: string): void;
   setFinale(text: string): void;
+  // Same, but on screen at once (no fade): for text that must be read before a dialog.
+  setFinaleNow(text: string): void;
   setConnected(on: boolean): void;
 }
 
@@ -71,6 +73,11 @@ export function setupPage(lineEl: HTMLElement, onDue: () => void): Page {
   return {
     say,
     setFinale,
+    setFinaleNow(text) {
+      clearTimeout(reactionTimer);
+      persistent = text;
+      line.sayNow(text);
+    },
     setConnected(on) {
       connected = on;
     },

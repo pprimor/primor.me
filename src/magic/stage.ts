@@ -62,10 +62,15 @@ export function scatter(letters: HTMLElement[], reducedMotion: boolean): void {
 }
 
 // A fixed slot for one muted line. Changing the text fades out, swaps, fades in.
-// An empty string fades the line away.
-export function createLine(el: HTMLElement): { say(text: string): void } {
+// An empty string fades the line away. `sayNow` swaps without the fade.
+export function createLine(el: HTMLElement): { say(text: string): void; sayNow(text: string): void } {
   let pending: number | undefined;
   return {
+    sayNow(text: string): void {
+      clearTimeout(pending);
+      el.textContent = text;
+      el.style.opacity = text ? "1" : "0";
+    },
     say(text: string): void {
       clearTimeout(pending);
       el.style.opacity = "0";

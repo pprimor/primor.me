@@ -62,6 +62,9 @@ function start(roomId: string): void {
   let ws: WebSocket | null = null;
   let everOpened = false;
   let dropSince: number | null = null;
+  // What the desk should know about this phone. Sent again on every open, so a tap
+  // before the socket opens (or during a reconnect) is never lost.
+  let mode: "ready" | "fallback" | null = null;
 
   const send = (m: Msg): void => {
     if (ws?.readyState === WebSocket.OPEN) ws.send(encodeMsg(m));
@@ -73,6 +76,7 @@ function start(roomId: string): void {
     socket.addEventListener("open", () => {
       everOpened = true;
       dropSince = null;
+      if (mode) send({ t: mode });
     });
     socket.addEventListener("message", (e) => {
       const msg = parseMsg(e.data);
@@ -130,6 +134,7 @@ function start(roomId: string): void {
       if (!live) {
         live = true;
         clearTimeout(waitTimer);
+        mode = "ready";
         send({ t: "ready" });
         showStatus(lines.phoneConnected);
       }
@@ -166,6 +171,7 @@ function start(roomId: string): void {
 
   function beginPad(): void {
     if (ended) return;
+    mode = "fallback";
     send({ t: "fallback" });
     showStatus(lines.phoneFallback);
     padEl.textContent = lines.phonePadLabel;

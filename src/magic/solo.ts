@@ -48,7 +48,8 @@ export function startSolo(lineEl: HTMLElement): void {
       lineEl.style.textDecoration = "";
       lineEl.removeAttribute("role");
       lineEl.removeAttribute("tabindex");
-      page.setFinale(lines.phoneMotionWarning);
+      // On screen before the dialog covers it (no fade), still in the live region.
+      page.setFinaleNow(lines.phoneMotionWarning);
       // Requested synchronously: iOS only honours it inside the tap's user gesture.
       try {
         const results = await Promise.all([
