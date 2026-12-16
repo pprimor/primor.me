@@ -1,14 +1,12 @@
 # primor.me
 
-Personal site — a React SPA built with Vite.
-
-The site is a retro X11 desktop ([`src/desktop/`](src/desktop/)) with a draggable terminal window ([`src/terminal/`](src/terminal/)): `help` lists the commands, which print the content from [`content/`](content/). Command logic and window geometry are plain TypeScript (`shell.ts`, `commands.ts`, `geometry.ts`) with tests alongside; the `.tsx` files only render them.
+Personal site: one static HTML page ([`index.html`](index.html)), no client-side JavaScript. Vite only injects the meta tags and analytics.
 
 **Live:** https://primor.me
 
 ## Stack
 
-- **Frontend:** Vite, React 19, TypeScript, Tailwind CSS
+- **Frontend:** plain HTML and CSS, built with Vite
 - **Hosting:** Cloudflare Pages (static `dist/`)
 - **API:** Cloudflare Pages Function at `/api/contact` ([`functions/api/contact.ts`](functions/api/contact.ts)) → [Resend](https://resend.com) for email
 - **CI/CD:** GitHub Actions ([`.github/workflows/vite.yml`](.github/workflows/vite.yml))
@@ -26,13 +24,13 @@ npm run dev          # Vite only → http://localhost:5173
 npm run preview      # after build
 ```
 
-`npm run dev` does **not** run the contact API. The terminal doesn't use it yet, but the Function is still deployed.
+`npm run dev` does **not** run the contact API. No page uses it right now, but the Function is still deployed.
 
 ## Local development with contact API
 
 ```bash
 cp .dev.vars.example .dev.vars   # add RESEND_API_KEY + TURNSTILE_SECRET_KEY
-cp .env.example .env             # optional: VITE_TURNSTILE_SITE_KEY for the widget
+cp .env.example .env             # optional: VITE_CF_WEB_ANALYTICS_TOKEN
 npm run dev                      # terminal 1 → Vite on :5173
 npm run dev:full                 # terminal 2 → Wrangler Pages + Functions on :8788
 ```
@@ -70,47 +68,13 @@ npm run build
 
 Pull requests and pushes to `main` run lint, typecheck, tests, and build via GitHub Actions. Only merges to `main` (and manual workflow runs) deploy to Cloudflare Pages.
 
-## Editing content
+## Lighthouse CI
 
-Content (projects, experience, skills) lives in [`content/`](content/) as YAML. Files are validated at build and test time with [Zod](https://zod.dev/) in [`src/lib/content/`](src/lib/content/).
-
-| File | What it drives |
-|------|----------------|
-| [`content/projects.yaml`](content/projects.yaml) | `projects` command |
-| [`content/experience.yaml`](content/experience.yaml) | `experience` command |
-| [`content/skills.yaml`](content/skills.yaml) | `skills` command |
-
-**Workflow**
-
-1. Edit the relevant YAML file(s).
-2. Run `npm run dev` and check the site locally.
-3. Run `npm test` (or push a PR) — invalid YAML or dates fail with a Zod or parser error.
-
-**Dates** — use ISO `YYYY-MM-DD` (e.g. `2023-03-01`). Use `endDate: null` for current roles.
-
-
-The terminal imports content from [`src/lib/data.ts`](src/lib/data.ts), which re-exports the loaded content.
-
-### Lighthouse CI
-
-The `check` job runs Lighthouse CI against the production build in `dist/` ([`lighthouserc.json`](lighthouserc.json)). Four URLs are collected (3 runs each):
-
-| URL | Purpose |
-|-----|---------|
-| `/index.html` | Homepage baseline (Intro + About eager bundles) |
-| `/index.html#experience` | Scrolls to Experience; triggers lazy-loaded section chunk |
-| `/index.html#contact` | Scrolls to Contact; triggers Contact + toast chunks |
-| `/404.html` | Custom 404 entry (`noindex`, separate bundle) |
-
-Hash routes mirror in-page nav: the browser scrolls to the section `id` on load, which fires the same `useInView` lazy imports as user navigation. LHCI groups assertions by document URL (hash is stripped), so home and hash runs share the homepage performance gate (error ≥ 0.9).
-
-PR builds do not receive `VITE_TURNSTILE_SITE_KEY` or `VITE_CF_WEB_ANALYTICS_TOKEN`, so Lighthouse runs against the same secret-free output as CI.
+The `check` job runs Lighthouse CI on `dist/index.html` and `dist/404.html` ([`lighthouserc.json`](lighthouserc.json)), 3 runs each.
 
 ```bash
-npm run lighthouse   # build + LHCI autorun (12 Lighthouse runs)
+npm run lighthouse
 ```
-
-Reports upload to temporary public storage; local artifacts land in `.lighthouseci/` (gitignored).
 
 ## Testing
 
@@ -127,7 +91,7 @@ The contact handler emits one JSON object per line via [`functions/lib/contact/l
 
 | Task | How |
 |------|-----|
-| Local Functions logs | Run `npm run dev:full`, submit the contact form, and read logs in the Wrangler terminal |
+| Local Functions logs | Run `npm run dev:full`, POST to `/api/contact`, and read logs in the Wrangler terminal |
 | Live tail | `npx wrangler pages deployment tail --project-name primor-me` |
 | Production | Cloudflare dashboard → **Workers & Pages** → `primor-me` → deployment → **View details** → **Functions** (live stream; filter output for `service:contact-api`) |
 
@@ -211,35 +175,10 @@ VITE_CF_WEB_ANALYTICS_TOKEN=<your-token> npm run build && npm run preview
 
 Inspect page source in `dist/index.html` and confirm the `beacon.min.js` script is present. Visits appear in the Cloudflare Web Analytics dashboard within ~30 minutes (not real-time).
 
-## Project screenshots
-
-[`scripts/capture-project-screenshots.mjs`](scripts/capture-project-screenshots.mjs) regenerates light/dark PNGs for portfolio projects under `public/images/` (880×660), then runs [`scripts/optimize-images.mjs`](scripts/optimize-images.mjs) to produce WebP and AVIF variants.
-
-**Targets:** live `https://primor.me/` and `https://igcp-aforro.primor.me/`.
-
-Playwright is not in `package.json`; install once:
-
-```bash
-npm install -D playwright   # optional: add to repo later
-npx playwright install chromium
-```
-
-**Run:**
-
-```bash
-node scripts/capture-project-screenshots.mjs   # capture + optimize (chained)
-# or regenerate variants only:
-npm run optimize:images
-```
-
-**Outputs:** For each basename (`website-light`, `website-dark`, `igcp-aforro-light`, `igcp-aforro-dark`, plus `me` and `final-cut-pro-preview`), committed assets are `.png`, `.webp`, and `.avif` under `public/images/`. Project image paths in [`content/projects.yaml`](content/projects.yaml) use extensionless base paths; [`OptimizedImage`](src/components/OptimizedImage.tsx) serves AVIF/WebP with PNG fallback.
-
-Requires network access to production URLs for capture; commit updated images when refreshing the portfolio. One-time `npm install` pulls `sharp` (devDependency) for maintainers regenerating assets — CI does not run Sharp.
-
 ## Deployment
 
 - Push to `main` → Actions `check` then `deploy` to Cloudflare Pages project `primor-me`
-- Pull requests → `check` only (lint, typecheck, test, build, Lighthouse on home, deferred sections, and 404)
+- Pull requests → `check` only (lint, typecheck, test, build, Lighthouse on home and 404)
 - Manual: `workflow_dispatch` in GitHub Actions
 - Functions under `functions/` deploy automatically with Pages
 - Unknown paths serve the custom `404.html` with HTTP **404** (built from the second Vite entry). Do not re-add `/* /index.html 200` to [`public/_redirects`](public/_redirects) unless you introduce client-side routing; hash links (`/#contact`) still load `/` first.
@@ -247,12 +186,10 @@ Requires network access to production URLs for capture; commit updated images wh
 ## Project layout
 
 ```
-App.tsx, main.tsx       # entry
-content/              # portfolio YAML (projects, experience, skills)
-src/components/         # UI sections
-src/lib/content/        # YAML load + Zod validation
-src/lib/data.ts         # re-exports for components
-functions/api/          # contact handler
+index.html              # the whole site
+404.html                # not-found page
+src/lib/                # meta tags and JSON-LD injected at build
+functions/api/          # contact handler (no page uses it right now)
 functions/lib/contact/  # React Email template + render helper
-public/images/          # static assets + project screenshots
+public/                 # favicon, robots, sitemap, redirects
 ```

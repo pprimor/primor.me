@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   PERSON_ID,
-  analyticsTag,
   buildHeadTags,
   homePageMeta,
-  renderHeadTags,
   safeJson,
   type HeadTag,
 } from "./head-tags";
 import { siteMetadata } from "./site-metadata";
-
-const og = "https://primor.me/images/og.png";
 
 describe("buildHeadTags", () => {
   it("produces the homepage tag set unchanged from the old site-meta plugin", () => {
@@ -26,12 +22,9 @@ describe("buildHeadTags", () => {
       { tag: "meta", attrs: { property: "og:url", content: "https://primor.me/" } },
       { tag: "meta", attrs: { property: "og:type", content: "website" } },
       { tag: "meta", attrs: { property: "og:locale", content: "en" } },
-      { tag: "meta", attrs: { property: "og:image", content: og } },
-      { tag: "meta", attrs: { property: "og:image:alt", content: siteMetadata.ogImageAlt } },
-      { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
+      { tag: "meta", attrs: { name: "twitter:card", content: "summary" } },
       { tag: "meta", attrs: { name: "twitter:title", content: siteMetadata.title } },
       { tag: "meta", attrs: { name: "twitter:description", content: siteMetadata.description } },
-      { tag: "meta", attrs: { name: "twitter:image", content: og } },
     ]);
 
     const jsonLd = tags.at(-1)!;
@@ -44,7 +37,6 @@ describe("buildHeadTags", () => {
       url: "https://primor.me",
       jobTitle: siteMetadata.jobTitle,
       description: siteMetadata.description,
-      image: og,
       worksFor: { "@type": "Organization", name: "PageProof", url: "https://pageproof.com" },
       sameAs: ["https://github.com/pprimor", "https://www.linkedin.com/in/primor/"],
     });
@@ -71,17 +63,3 @@ describe("safeJson", () => {
   });
 });
 
-describe("renderHeadTags", () => {
-  it("serialises void, text and boolean-attribute tags with escaping", () => {
-    const html = renderHeadTags([
-      { tag: "title", children: "A & B <c>" },
-      { tag: "meta", attrs: { name: "description", content: 'Say "hi"' } },
-      analyticsTag("tok"),
-    ]);
-    expect(html).toContain("<title>A &amp; B &lt;c&gt;</title>");
-    expect(html).toContain('<meta name="description" content="Say &quot;hi&quot;">');
-    expect(html).toContain(
-      '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="{&quot;token&quot;:&quot;tok&quot;}"></script>',
-    );
-  });
-});

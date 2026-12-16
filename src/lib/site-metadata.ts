@@ -12,8 +12,6 @@ export const siteMetadata = {
   description:
     "Software engineer in Portugal building plugins and integrations for Adobe, Canva, Microsoft Office and Jira. Available for freelance projects.",
   author: "Pedro Primor",
-  ogImagePath: "/images/og.png",
-  ogImageAlt: "An X11 desktop with an xterm open on primor.me, showing whoami: Pedro Primor, software engineer building integrations for creative teams",
   locale: "en",
   jobTitle: "Software Engineer",
   worksFor: {

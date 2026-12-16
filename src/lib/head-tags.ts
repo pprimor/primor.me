@@ -24,7 +24,6 @@ export function personNode(): Record<string, unknown> {
     url: siteMetadata.siteUrl,
     jobTitle: siteMetadata.jobTitle,
     description: siteMetadata.description,
-    image: absoluteUrl(siteMetadata.ogImagePath),
     worksFor: {
       "@type": "Organization",
       name: siteMetadata.worksFor.name,
@@ -53,7 +52,6 @@ const property = (name: string, content: string): HeadTag => ({
 
 export function buildHeadTags(page: PageMeta): HeadTag[] {
   const url = absoluteUrl(page.path);
-  const ogImage = absoluteUrl(siteMetadata.ogImagePath);
   return [
     { tag: "title", children: page.title },
     meta("description", page.description),
@@ -64,12 +62,9 @@ export function buildHeadTags(page: PageMeta): HeadTag[] {
     property("og:url", url),
     property("og:type", "website"),
     property("og:locale", siteMetadata.locale),
-    property("og:image", ogImage),
-    property("og:image:alt", siteMetadata.ogImageAlt),
-    meta("twitter:card", "summary_large_image"),
+    meta("twitter:card", "summary"),
     meta("twitter:title", page.title),
     meta("twitter:description", page.description),
-    meta("twitter:image", ogImage),
     {
       tag: "script",
       attrs: { type: "application/ld+json" },
@@ -97,31 +92,3 @@ export function safeJson(value: unknown): string {
     .replace(/&/g, "\\u0026");
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-function renderAttrs(attrs: Record<string, string | boolean>): string {
-  return Object.entries(attrs)
-    .map(([key, value]) => {
-      if (value === false) return "";
-      if (value === true) return ` ${key}`;
-      return ` ${key}="${escapeHtml(value)}"`;
-    })
-    .join("");
-}
-
-export function renderHeadTags(tags: readonly HeadTag[]): string {
-  return tags
-    .map(({ tag, attrs = {}, children = "" }) => {
-      const open = `<${tag}${renderAttrs(attrs)}>`;
-      if (tag === "meta" || tag === "link") return open;
-      const body = tag === "title" ? escapeHtml(children) : children;
-      return `${open}${body}</${tag}>`;
-    })
-    .join("\n    ");
-}

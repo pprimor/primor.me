@@ -1,13 +1,45 @@
 <!doctype html>
-<html lang="en" style="color-scheme: dark; background-color: #000000">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- site-meta -->
     <link rel="icon" href="/favicon.ico" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: #111;
+        --muted: #6b6b6b;
+        --bg: #fcfcfc;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --fg: #ededed; --muted: #a1a1a1; --bg: #111; }
+      }
+      body {
+        max-width: 30rem;
+        margin: 0 auto;
+        padding: 6rem 1.5rem;
+        background: var(--bg);
+        color: var(--fg);
+        font: 0.9375rem/1.65 system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1 { font-size: inherit; font-weight: 500; margin: 0; }
+      h2 { font-size: inherit; font-weight: 400; color: var(--muted); margin: 0 0 0.75rem; }
+      p { margin: 0; }
+      .role { color: var(--muted); }
+      section { margin-top: 3rem; }
+      ul { list-style: none; padding: 0; margin: 0; }
+      li { display: flex; gap: 1rem; margin: 0.375rem 0; }
+      li span { color: var(--muted); min-width: 5rem; }
+      a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 0.2em; }
+      a:hover { text-decoration-color: currentColor; }
+    </style>
   </head>
-  <body class="bg-term-bg text-term-fg antialiased">
-    <div id="root"></div>
-    <script type="module" src="/404-main.tsx"></script>
+  <body>
+    <main>
+      <h1>Page not found</h1>
+      <p class="role"><a href="/">Back to primor.me</a></p>
+    </main>
   </body>
 </html>
