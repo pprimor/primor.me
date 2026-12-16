@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:full": "wrangler pages dev --proxy 5173",
+    "dev:rooms": "wrangler dev --config workers/rooms/wrangler.toml",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",

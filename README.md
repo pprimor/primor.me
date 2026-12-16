@@ -33,7 +33,10 @@ cp .dev.vars.example .dev.vars   # add RESEND_API_KEY + TURNSTILE_SECRET_KEY
 cp .env.example .env             # optional: VITE_CF_WEB_ANALYTICS_TOKEN
 npm run dev                      # terminal 1 → Vite on :5173
 npm run dev:full                 # terminal 2 → Wrangler Pages + Functions on :8788
+npm run dev:rooms                # terminal 3 → rooms Worker (Durable Object relay)
 ```
+
+The **rooms Worker** (`workers/rooms`, `primor-me-rooms`) holds the `Room` Durable Object that relays the phone-to-desk WebSocket; the Pages Function `/api/room/:id` forwards to it. Run `npm run dev:rooms` alongside `dev:full` (start it first). CI deploys it before Pages, so the `CLOUDFLARE_API_TOKEN` needs **Workers Scripts: Edit** permission as well as Pages.
 
 Open **http://localhost:8788** (not 5173) so `/api/contact` hits the local Function.
 
