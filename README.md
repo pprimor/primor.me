@@ -33,7 +33,14 @@ cp .dev.vars.example .dev.vars   # add RESEND_API_KEY + TURNSTILE_SECRET_KEY
 cp .env.example .env             # optional: VITE_CF_WEB_ANALYTICS_TOKEN
 npm run dev                      # terminal 1 → Vite on :5173
 npm run dev:full                 # terminal 2 → Wrangler Pages + Functions on :8788
+npm run dev:rooms                # terminal 3 → rooms Worker (Durable Object relay)
 ```
+
+The **rooms Worker** (`workers/rooms`, `primor-me-rooms`) holds the `Room` Durable Object that relays the phone-to-desk WebSocket; the Pages Function `/api/room/:id` forwards to it. Run `npm run dev:rooms` alongside `dev:full` (start it first). CI deploys it before Pages, so the `CLOUDFLARE_API_TOKEN` needs **Workers Scripts: Edit** permission as well as Pages.
+
+- **First deploy is manual.** Pages (previews included) refuses to deploy a project whose `ROOMS` binding points at a Worker that doesn't exist yet. Before pushing any branch that has the binding in `wrangler.toml`, run once: `npx wrangler deploy --config workers/rooms/wrangler.toml`.
+- **Previews share the production Worker.** CI deploys `primor-me-rooms` only from `main`; every PR preview talks to that same production Worker. Keep relay protocol changes backward compatible, or deploy the Worker first.
+- The room accepts sockets only from `https://primor.me`, `https://*.primor-me.pages.dev` and `http://localhost` / `127.0.0.1` (any port). A room with no phone in it closes after 20 minutes. For a quicker local check: `npx wrangler dev --config workers/rooms/wrangler.toml --var ROOM_IDLE_MS:15000`.
 
 Open **http://localhost:8788** (not 5173) so `/api/contact` hits the local Function.
 

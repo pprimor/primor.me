@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- site-meta -->
+    <link rel="icon" href="/favicon.ico" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: #111;
+        --muted: #6b6b6b;
+        --bg: #fcfcfc;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --fg: #ededed; --muted: #a1a1a1; --bg: #111; }
+      }
+      html, body { min-height: 100%; }
+      body {
+        max-width: 30rem;
+        min-height: 100svh;
+        box-sizing: border-box;
+        margin: 0 auto;
+        padding: 3rem 1.5rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: var(--bg);
+        color: var(--fg);
+        font: 0.9375rem/1.65 system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      p { margin: 0 0 1rem; }
+      [hidden] { display: none !important; }
+      .muted { color: var(--muted); }
+      a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 0.2em; }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 1px solid var(--muted);
+        border-radius: 999px;
+        padding: 0.6rem 1.4rem;
+      }
+      #pad {
+        margin-top: 1.5rem;
+        height: 40svh;
+        border: 1px dashed var(--muted);
+        border-radius: 12px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="status" class="muted" role="status" hidden></p>
+    <div id="start">
+      <p id="intro"></p>
+      <p id="warning" class="muted" hidden></p>
+      <button id="connect" type="button"></button>
+    </div>
+    <div id="pad" hidden></div>
+    <p id="home" hidden><a href="/"></a></p>
+    <script type="module" src="/src/magic/phone.ts"></script>
+  </body>
+</html>

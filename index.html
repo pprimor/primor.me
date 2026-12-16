@@ -6,6 +6,7 @@
     <!-- site-meta -->
     <link rel="icon" href="/favicon.ico" />
     <style>
+      html { scrollbar-gutter: stable; }
       :root {
         color-scheme: light dark;
         --fg: #111;
@@ -34,9 +35,31 @@
       li span { color: var(--muted); min-width: 5rem; }
       a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 0.2em; }
       a:hover { text-decoration-color: currentColor; }
+      /* Words split for the shake trick keep their link underline. */
+      a > span { text-decoration: inherit; }
+      main { transform-origin: 50% 40%; }
+      #magic { display: flex; align-items: center; gap: 1rem; margin-top: 4rem; color: var(--muted); }
+      #magic.has-qr { min-height: 100px; }
+      #magic-qr[hidden] { display: none; }
+      /* Dark modules on a light field in both colour schemes, so scanners never see an inverted code. */
+      #magic-qr { flex: none; padding: 6px; background: #fcfcfc; border-radius: 4px; line-height: 0; }
+      #magic-line { opacity: 0; transition: opacity 0.4s; }
     </style>
   </head>
   <body>
+    <!--
+      Hello, reader of source. Yes, there is a trick. Here is how it works,
+      since you were going to find out anyway.
+
+      After you have stayed ten seconds, this page opens one room on a relay and
+      shows you a QR code. Scan it and your phone opens the same room: two
+      sockets, one room. Your phone reports how it is tilted, and this page
+      leans to match. Shake it and the page comes apart, a little more each time. The relay only
+      passes messages along. It keeps nothing. When you both leave, the room is
+      gone.
+
+      No cookies, no storage, no logs. Just a little theatre.
+    -->
     <main>
       <header>
         <h1>Pedro Primor</h1>
@@ -58,5 +81,10 @@
         </ul>
       </section>
     </main>
+    <div id="magic">
+      <div id="magic-qr" role="img" hidden></div>
+      <p id="magic-line" aria-live="polite"></p>
+    </div>
+    <script type="module" src="/src/magic/desktop.ts"></script>
   </body>
 </html>

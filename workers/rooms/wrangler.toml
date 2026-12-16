@@ -1,0 +1,14 @@
+name = "primor-me-rooms"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+# Reachable only through the Pages binding (which checks Origin), never directly.
+workers_dev = false
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
