@@ -6,6 +6,9 @@ import { startSolo } from "./solo";
 import { prepareName, scatter, startTiltLoop } from "./stage";
 
 const SETTLE_MS = 1_500;
+// Desk liveness: the room answers "ping" with "pong" without waking up.
+const PING_EVERY_MS = 25_000;
+const PONG_WITHIN_MS = 5_000;
 
 const lineEl = document.getElementById("magic-line");
 if (lineEl) {
@@ -59,8 +62,32 @@ function runComputer(lineEl: HTMLElement): void {
     const id = newRoomId();
     const scheme = location.protocol === "https:" ? "wss" : "ws";
     const ws = new WebSocket(`${scheme}://${location.host}/api/room/${id}?role=desk`);
+    let pingTimer: number | undefined;
+    let pongTimer: number | undefined;
+    let closed = false;
+
+    // Never leave a QR code that can't work: hide everything quietly and drop the socket.
+    function hideTrick(): void {
+      if (closed) return;
+      closed = true;
+      clearInterval(pingTimer);
+      clearTimeout(pongTimer);
+      setConnected(false);
+      settle();
+      showQr(false);
+      qrSlot!.innerHTML = "";
+      setFinale("");
+      ws.close();
+    }
 
     ws.addEventListener("open", async () => {
+      pingTimer = window.setInterval(() => {
+        if (ws.readyState !== WebSocket.OPEN) return;
+        ws.send("ping");
+        clearTimeout(pongTimer);
+        // A dead connection may never fire "close": no pong in time counts as gone.
+        pongTimer = window.setTimeout(hideTrick, PONG_WITHIN_MS);
+      }, PING_EVERY_MS);
       try {
         const { renderSVG } = await import("uqr");
         if (ws.readyState !== WebSocket.OPEN) return;
@@ -76,11 +103,15 @@ function runComputer(lineEl: HTMLElement): void {
         showQr(true);
         setFinale(lines.qrPrompt);
       } catch {
-        ws.close();
+        hideTrick();
       }
     });
 
     ws.addEventListener("message", (e) => {
+      if (e.data === "pong") {
+        clearTimeout(pongTimer);
+        return;
+      }
       const msg = parseMsg(e.data);
       if (!msg) return;
       switch (msg.t) {
@@ -100,6 +131,7 @@ function runComputer(lineEl: HTMLElement): void {
           }
           break;
         case "fallback":
+          if (fallback) return; // resent after a phone reconnect: already said
           fallback = true;
           setFinale(lines.noMotion);
           break;
@@ -123,14 +155,7 @@ function runComputer(lineEl: HTMLElement): void {
       }
     });
 
-    ws.addEventListener("close", () => {
-      // Never leave a QR code that can't work.
-      setConnected(false);
-      settle();
-      showQr(false);
-      qrSlot!.innerHTML = "";
-      setFinale("");
-    });
+    ws.addEventListener("close", hideTrick);
 
     window.addEventListener("pagehide", () => ws.close());
   }

@@ -10,10 +10,10 @@ function fakeRooms() {
   return { rooms: { idFromName, get } as unknown as DurableObjectNamespace, fetch, get, idFromName };
 }
 
-function req(query: string, upgrade = true) {
-  return new Request(`https://primor.me/api/room/${ID}${query}`, {
-    headers: upgrade ? { Upgrade: "websocket" } : {},
-  });
+function req(query: string, upgrade = true, origin: string | null = "https://primor.me") {
+  const headers: Record<string, string> = upgrade ? { Upgrade: "websocket" } : {};
+  if (origin !== null) headers.Origin = origin;
+  return new Request(`https://primor.me/api/room/${ID}${query}`, { headers });
 }
 
 describe("handleRoomRequest", () => {
@@ -60,5 +60,43 @@ describe("handleRoomRequest", () => {
     const res = await handleRoomRequest(req("?role=phone&token=abc_DEF-123"), { ROOMS: f.rooms }, ID);
     expect(res.status).toBe(200);
     expect(f.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts the site's own origins", async () => {
+    for (const origin of [
+      "https://primor.me",
+      "https://primor-me.pages.dev",
+      "https://3f2a9c1b.primor-me.pages.dev",
+      "https://feat-phone-trick.primor-me.pages.dev",
+      "http://localhost:8788",
+      "http://localhost",
+      "http://127.0.0.1:8788",
+    ]) {
+      const f = fakeRooms();
+      const res = await handleRoomRequest(req("?role=desk", true, origin), { ROOMS: f.rooms }, ID);
+      expect(res.status, origin).toBe(200);
+    }
+  });
+
+  it("refuses other origins with 403 before touching the rooms", async () => {
+    for (const origin of [
+      null,
+      "null",
+      "https://evil.example",
+      "http://primor.me",
+      "https://primor.me.evil.example",
+      "https://evilprimor.me",
+      "https://x.primor-me.pages.dev.evil.example",
+      "https://other-project.pages.dev",
+      "https://a.b.primor-me.pages.dev",
+      "http://localhost.evil.example",
+      "https://localhost:8788",
+    ]) {
+      const f = fakeRooms();
+      const res = await handleRoomRequest(req("?role=desk", true, origin), { ROOMS: f.rooms }, ID);
+      expect(res.status, String(origin)).toBe(403);
+      expect(f.get).not.toHaveBeenCalled();
+      expect(f.idFromName).not.toHaveBeenCalled();
+    }
   });
 });

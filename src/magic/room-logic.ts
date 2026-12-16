@@ -52,3 +52,46 @@ const PHONE_TO_DESK: Msg["t"][] = ["ready", "fallback", "tilt", "shake"];
 export function shouldRelay(from: Role, m: Msg): boolean {
   return from === "phone" && PHONE_TO_DESK.includes(m.t);
 }
+
+// --- bounds ---------------------------------------------------------------------------
+
+// A room with no phone in it closes after this long (no phone ever came, or it left for good).
+export const ROOM_IDLE_MS = 20 * 60_000;
+
+// The phone sends tilt about every 33 ms (~30/s). Twice that, sustained over the window,
+// or this many messages on one connection, and the socket is closed.
+export const BUDGET_WINDOW_MS = 5_000;
+export const BUDGET_PER_WINDOW = 300; // 60 messages/s sustained
+export const BUDGET_PER_SOCKET = 20_000;
+
+export type Budget = { windowStart: number; inWindow: number; total: number };
+
+export function newBudget(now: number): Budget {
+  return { windowStart: now, inWindow: 0, total: 0 };
+}
+
+// Counts one message. Returns false once the socket is over budget.
+export function spend(b: Budget, now: number): boolean {
+  if (now - b.windowStart >= BUDGET_WINDOW_MS) {
+    b.windowStart = now;
+    b.inWindow = 0;
+  }
+  b.inWindow++;
+  b.total++;
+  return b.inWindow <= BUDGET_PER_WINDOW && b.total <= BUDGET_PER_SOCKET;
+}
+
+// The room's one alarm serves two deadlines: the phone's grace and the room's idle limit.
+export type Deadlines = { grace?: number; idle?: number };
+
+export function nextAlarm(d: Deadlines): number | null {
+  const times = [d.grace, d.idle].filter((t): t is number => typeof t === "number");
+  return times.length ? Math.min(...times) : null;
+}
+
+export function dueDeadlines(d: Deadlines, now: number): { grace: boolean; idle: boolean } {
+  return {
+    grace: d.grace !== undefined && d.grace <= now,
+    idle: d.idle !== undefined && d.idle <= now,
+  };
+}

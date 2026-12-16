@@ -1,16 +1,42 @@
 import { DurableObject } from "cloudflare:workers";
 import { encodeMsg, parseMsg, type Msg } from "../../../src/magic/protocol";
 import {
+  ROOM_IDLE_MS,
   decideGraceExpired,
   decideJoin,
   decideLeave,
+  dueDeadlines,
+  newBudget,
+  nextAlarm,
   shouldRelay,
+  spend,
   type Attachment,
+  type Budget,
+  type Deadlines,
 } from "../../../src/magic/room-logic";
 
-type Env = Record<string, never>;
+type Env = {
+  // Local testing only (`wrangler dev --var ROOM_IDLE_MS:15000`); unset in production.
+  ROOM_IDLE_MS?: string;
+};
 
 export class Room extends DurableObject<Env> {
+  // In memory only: a flooding socket keeps the object awake, so hibernation can't reset it.
+  private budgets = new WeakMap<WebSocket, Budget>();
+  // Sockets already handled as leaving (we closed them, or error and close both fired).
+  private gone = new WeakSet<WebSocket>();
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // The desk's keepalive. Answered by the runtime without waking the object.
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
+  private get idleMs(): number {
+    const n = Number(this.env.ROOM_IDLE_MS);
+    return Number.isFinite(n) && n >= 1_000 ? n : ROOM_IDLE_MS;
+  }
+
   private attachmentOf(ws: WebSocket): Attachment | null {
     return (ws.deserializeAttachment() as Attachment | null) ?? null;
   }
@@ -18,7 +44,7 @@ export class Room extends DurableObject<Env> {
   private present(exclude?: WebSocket): { ws: WebSocket; att: Attachment }[] {
     const out: { ws: WebSocket; att: Attachment }[] = [];
     for (const ws of this.ctx.getWebSockets()) {
-      if (ws === exclude) continue;
+      if (ws === exclude || this.gone.has(ws)) continue;
       // getWebSockets() can still list sockets that are closing or dead.
       if (ws.readyState !== WebSocket.OPEN) continue;
       const att = this.attachmentOf(ws);
@@ -37,6 +63,32 @@ export class Room extends DurableObject<Env> {
       }
     }
   }
+
+  // --- one alarm, two deadlines (timing state only, nothing about visitors) -------------
+
+  private async deadlines(): Promise<Deadlines> {
+    const got = await this.ctx.storage.get<number>(["grace", "idle"]);
+    return { grace: got.get("grace"), idle: got.get("idle") };
+  }
+
+  // null clears a deadline, undefined leaves it; then the alarm is set to the earliest one.
+  private async setDeadlines(change: { grace?: number | null; idle?: number | null }): Promise<void> {
+    for (const key of ["grace", "idle"] as const) {
+      const v = change[key];
+      if (v === null) await this.ctx.storage.delete(key);
+      else if (v !== undefined) await this.ctx.storage.put(key, v);
+    }
+    const next = nextAlarm(await this.deadlines());
+    if (next === null) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(next);
+  }
+
+  private async clearDeadlines(): Promise<void> {
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.delete(["grace", "idle"]);
+  }
+
+  // --- sockets ---------------------------------------------------------------------------
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -84,14 +136,39 @@ export class Room extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(att);
     if (decision.notifyDesk) this.send("desk", decision.notifyDesk, server);
-    if (decision.cancelGrace) await this.ctx.storage.deleteAlarm();
+
+    if (role === "desk") {
+      // The idle clock starts with the desk: no phone has come yet.
+      await this.setDeadlines({ grace: null, idle: Date.now() + this.idleMs });
+    } else {
+      // A phone is here: no grace running, and no idle limit while it stays.
+      await this.setDeadlines({ grace: null, idle: null });
+    }
 
     return new Response(null, { status: 101, webSocket: client });
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    if (this.gone.has(ws)) return;
     const from = this.attachmentOf(ws);
     if (!from) return;
+
+    const now = Date.now();
+    let budget = this.budgets.get(ws);
+    if (!budget) {
+      budget = newBudget(now);
+      this.budgets.set(ws, budget);
+    }
+    if (!spend(budget, now)) {
+      try {
+        ws.close(1008, "too many messages");
+      } catch {
+        // already closed
+      }
+      await this.onLeave(ws);
+      return;
+    }
+
     const m = parseMsg(message);
     if (m && shouldRelay(from.role, m)) this.send("desk", m, ws);
   }
@@ -112,6 +189,8 @@ export class Room extends DurableObject<Env> {
   }
 
   private async onLeave(ws: WebSocket): Promise<void> {
+    if (this.gone.has(ws)) return;
+    this.gone.add(ws);
     const leaving = this.attachmentOf(ws);
     if (!leaving) return;
     const remaining = this.present(ws);
@@ -123,9 +202,10 @@ export class Room extends DurableObject<Env> {
       leaving,
     );
     if (decision.kind === "phone-grace") {
-      await this.ctx.storage.setAlarm(Date.now() + decision.graceMs);
+      const now = Date.now();
+      await this.setDeadlines({ grace: now + decision.graceMs, idle: now + this.idleMs });
     } else if (decision.kind === "desk-gone") {
-      await this.ctx.storage.deleteAlarm();
+      await this.clearDeadlines();
       for (const p of remaining) {
         if (p.att.role !== "phone") continue;
         try {
@@ -136,13 +216,38 @@ export class Room extends DurableObject<Env> {
         }
       }
     } else {
-      await this.ctx.storage.deleteAlarm();
+      await this.clearDeadlines();
     }
   }
 
   async alarm(): Promise<void> {
-    const msg = decideGraceExpired(this.present().map((p) => p.att));
-    if (msg) this.send("desk", msg);
+    const due = dueDeadlines(await this.deadlines(), Date.now());
+    const present = this.present();
+
+    if (due.grace) {
+      const msg = decideGraceExpired(present.map((p) => p.att));
+      if (msg) this.send("desk", msg);
+    }
+
+    if (due.idle && !present.some((p) => p.att.role === "phone")) {
+      // No phone for too long: close the desk (its page hides the QR) and forget the room.
+      for (const p of present) {
+        this.gone.add(p.ws);
+        try {
+          p.ws.close(1000, "idle");
+        } catch {
+          // already closed
+        }
+      }
+      await this.clearDeadlines();
+      return;
+    }
+
+    // Clear what fired and re-arm for whatever is left.
+    await this.setDeadlines({
+      grace: due.grace ? null : undefined,
+      idle: due.idle ? null : undefined,
+    });
   }
 }
 

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  BUDGET_PER_SOCKET,
+  BUDGET_PER_WINDOW,
+  BUDGET_WINDOW_MS,
   PHONE_GRACE_MS,
+  dueDeadlines,
+  newBudget,
+  nextAlarm,
+  spend,
   decideGraceExpired,
   decideJoin,
   decideLeave,
@@ -114,5 +121,49 @@ describe("shouldRelay", () => {
   });
   it("never relays from the desk", () => {
     for (const m of Object.values(msgs)) expect(shouldRelay("desk", m)).toBe(false);
+  });
+});
+
+describe("spend", () => {
+  it("allows the phone's normal tilt rate indefinitely within the window", () => {
+    const b = newBudget(0);
+    // 30 messages a second for 10 seconds
+    for (let i = 0; i < 300; i++) expect(spend(b, i * 33)).toBe(true);
+  });
+
+  it("closes a socket that floods within one window", () => {
+    const b = newBudget(0);
+    for (let i = 0; i < BUDGET_PER_WINDOW; i++) expect(spend(b, 1)).toBe(true);
+    expect(spend(b, 2)).toBe(false);
+  });
+
+  it("starts a fresh window after the window passes", () => {
+    const b = newBudget(0);
+    for (let i = 0; i < BUDGET_PER_WINDOW; i++) spend(b, 1);
+    expect(spend(b, BUDGET_WINDOW_MS + 1)).toBe(true);
+  });
+
+  it("caps the messages on one connection", () => {
+    const b = newBudget(0);
+    let ok = true;
+    for (let i = 0; i < BUDGET_PER_SOCKET; i++) ok = spend(b, i * 33) && ok;
+    expect(ok).toBe(true);
+    expect(spend(b, BUDGET_PER_SOCKET * 33)).toBe(false);
+  });
+});
+
+describe("deadlines", () => {
+  it("arms the alarm for the earliest deadline", () => {
+    expect(nextAlarm({})).toBeNull();
+    expect(nextAlarm({ idle: 500 })).toBe(500);
+    expect(nextAlarm({ grace: 100, idle: 500 })).toBe(100);
+    expect(nextAlarm({ grace: 900, idle: 500 })).toBe(500);
+  });
+
+  it("reports which deadlines are due", () => {
+    expect(dueDeadlines({ grace: 100, idle: 500 }, 99)).toEqual({ grace: false, idle: false });
+    expect(dueDeadlines({ grace: 100, idle: 500 }, 100)).toEqual({ grace: true, idle: false });
+    expect(dueDeadlines({ grace: 100, idle: 500 }, 600)).toEqual({ grace: true, idle: true });
+    expect(dueDeadlines({ idle: 500 }, 600)).toEqual({ grace: false, idle: true });
   });
 });
