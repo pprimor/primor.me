@@ -1,6 +1,6 @@
 import { createVisibleClock } from "./clock";
-import { lines, shakeLine } from "./lines";
-import { createLine, scatter, wobble } from "./stage";
+import { lines, shakeLine, shakeReach } from "./lines";
+import { createLine, prepareName, prepareWords, scatter, wobble } from "./stage";
 
 const FINALE_AFTER_MS = 10_000;
 const REACTION_MS = 4_000;
@@ -9,15 +9,31 @@ const EMAIL = "hello@primor.me";
 export const isComputer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Runs the nth shake: scatter with a complaint, or a wobble once the page has given up. */
-export function shakeOnce(letters: HTMLElement[], count: number, say: (text: string) => void): void {
-  const line = shakeLine(count);
-  if (line === null) {
-    wobble(letters, reducedMotion());
-    return;
-  }
-  scatter(letters, reducedMotion());
-  say(line);
+/**
+ * The page's shakeable parts, top down: name letters, role, sentence, contact.
+ * Split lazily on the first shake, so the page is untouched until then.
+ */
+export function createShakeStage(): (count: number, say: (text: string) => void) => void {
+  let groups: HTMLElement[][] | null = null;
+  const prepare = (): HTMLElement[][] => {
+    const name = document.querySelector<HTMLElement>("h1");
+    const parts = ["header .role", "main section:nth-of-type(1)", "main section:nth-of-type(2)"]
+      .map((selector) => document.querySelector<HTMLElement>(selector));
+    return [
+      name ? prepareName(name) : [],
+      ...parts.map((el) => (el ? prepareWords(el) : [])),
+    ];
+  };
+  return (count, say) => {
+    groups ??= prepare();
+    const line = shakeLine(count);
+    if (line === null) {
+      wobble(groups.flat(), reducedMotion());
+      return;
+    }
+    scatter(groups.slice(0, shakeReach(count)).flat(), reducedMotion());
+    say(line);
+  };
 }
 
 export interface Page {

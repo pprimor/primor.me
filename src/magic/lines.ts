@@ -39,3 +39,11 @@ export const shakeLines = [
 export function shakeLine(count: number): string | null {
   return shakeLines[Math.max(0, count)] ?? null;
 }
+
+/**
+ * How many parts of the page the nth shake (0-based) scatters, top down:
+ * 1 name, 2 + role, 3 + sentence, 4 + contact list. Grows every two shakes.
+ */
+export function shakeReach(count: number): number {
+  return Math.min(4, Math.floor(Math.max(0, count) / 2) + 1);
+}

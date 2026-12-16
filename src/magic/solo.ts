@@ -1,7 +1,6 @@
 import { lines } from "./lines";
 import { createShakeDetector } from "./motion";
-import { setupPage, shakeOnce } from "./page";
-import { prepareName } from "./stage";
+import { createShakeStage, setupPage } from "./page";
 
 type PermissionApi = { requestPermission?: () => Promise<string> };
 const orientationApi = () => (typeof DeviceOrientationEvent === "undefined" ? undefined : (DeviceOrientationEvent as unknown as PermissionApi));
@@ -11,7 +10,7 @@ const motionApi = () => (typeof DeviceMotionEvent === "undefined" ? undefined : 
 export function startSolo(lineEl: HTMLElement): void {
   const h1 = document.querySelector<HTMLElement>("h1");
   if (!h1) return;
-  let letters: HTMLElement[] | null = null;
+  const shake = createShakeStage();
   let shakes = 0;
   let listening = false;
 
@@ -29,9 +28,8 @@ export function startSolo(lineEl: HTMLElement): void {
       const a = e.acceleration;
       if (!a || a.x == null || a.y == null || a.z == null) return;
       if (!detect(Math.hypot(a.x, a.y, a.z), performance.now())) return;
-      letters ??= prepareName(h1!);
       navigator.vibrate?.(60);
-      shakeOnce(letters, shakes++, page.setFinale);
+      shake(shakes++, page.setFinale);
     });
   }
 

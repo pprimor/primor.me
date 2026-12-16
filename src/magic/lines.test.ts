@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lines, shakeLine } from "./lines";
+import { lines, shakeLine, shakeReach } from "./lines";
 
 describe("shakeLine", () => {
   it("escalates, gives up, then goes quiet", () => {
@@ -19,6 +19,13 @@ describe("shakeLine", () => {
 
   it("treats a negative count as the first shake", () => {
     expect(shakeLine(-1)).toBe("Please stop.");
+  });
+});
+
+describe("shakeReach", () => {
+  it("spreads down the page two shakes at a time", () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 20].map(shakeReach)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 4, 4]);
+    expect(shakeReach(-1)).toBe(1);
   });
 });
 

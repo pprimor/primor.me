@@ -19,6 +19,35 @@ export function prepareName(h1: HTMLElement): HTMLElement[] {
   });
 }
 
+// Wraps each word under root in an inline-block span so it can move on its own.
+// Elements (links, labels) stay in place around their words, and the text reads
+// the same to screen readers. Returns the word spans in document order.
+export function prepareWords(root: HTMLElement): HTMLElement[] {
+  const words: HTMLElement[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  for (const node of nodes) {
+    const text = node.textContent ?? "";
+    if (!text.trim()) continue;
+    const fragment = document.createDocumentFragment();
+    for (const part of text.split(/(\s+)/)) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) {
+        fragment.appendChild(document.createTextNode(part));
+        continue;
+      }
+      const span = document.createElement("span");
+      span.textContent = part;
+      span.style.display = "inline-block";
+      fragment.appendChild(span);
+      words.push(span);
+    }
+    node.replaceWith(fragment);
+  }
+  return words;
+}
+
 const timers = new WeakMap<HTMLElement, number[]>();
 
 function later(letter: HTMLElement, ms: number, fn: () => void): void {
@@ -55,7 +84,7 @@ export function scatter(letters: HTMLElement[], reducedMotion: boolean): void {
     letter.style.transition = "transform .25s ease-out";
     letter.style.transform = `translate(${rand(-80, 80)}px, ${rand(-40, 100)}px) rotate(${rand(-60, 60)}deg)`;
     later(letter, 450, () => {
-      letter.style.transition = `transform .9s cubic-bezier(.2,1.4,.4,1) ${i * 30}ms`;
+      letter.style.transition = `transform .9s cubic-bezier(.2,1.4,.4,1) ${Math.min(i * 30, 400)}ms`;
       letter.style.transform = "";
     });
   });
