@@ -14,8 +14,10 @@ export const lines = {
     "Your phone is about to ask if this page can feel it move. It can't do the trick otherwise. Say yes.",
   phoneConnected: "Now look at your computer. Tilt this phone. Then shake it.",
   phoneFallback: "Fair. Drag your finger here instead.",
+  phoneHome: "Back to primor.me",
   phoneEnded: "This trick has already ended. The magician has left.",
   phoneFull: "Someone else is already holding the other end.",
+  phonePadLabel: "Drag to tilt. Double-tap to shake.",
   qrAlt: "QR code to connect your phone",
   consoleNote: "This page has a trick. It needs a phone, and a little patience.",
 } as const;

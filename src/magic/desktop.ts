@@ -1,88 +1,35 @@
 import { newRoomId, parseMsg } from "./protocol";
-import { createVisibleClock } from "./clock";
 import { lines, shakeLine } from "./lines";
 import { tiltToRotation } from "./motion";
-import { createLine, prepareName, scatter, startTiltLoop } from "./stage";
+import { isComputer, reducedMotion, setupPage } from "./page";
+import { startSolo } from "./solo";
+import { prepareName, scatter, startTiltLoop } from "./stage";
 
-const FINALE_AFTER_MS = 10_000;
-const REACTION_MS = 4_000;
 const SETTLE_MS = 1_500;
-const EMAIL = "hello@primor.me";
 
-const isComputer = matchMedia("(hover: hover) and (pointer: fine)").matches;
-const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-if (isComputer) {
-  runComputer();
-} else {
-  // Phones: Task 6 adds the solo path here.
+const lineEl = document.getElementById("magic-line");
+if (lineEl) {
+  if (isComputer) runComputer(lineEl);
+  else startSolo(lineEl);
 }
 
-function runComputer(): void {
+function runComputer(lineEl: HTMLElement): void {
   const magic = document.getElementById("magic");
   const qrSlot = document.getElementById("magic-qr");
-  const lineEl = document.getElementById("magic-line");
   const main = document.querySelector<HTMLElement>("main");
   const h1 = document.querySelector<HTMLElement>("h1");
-  if (!magic || !qrSlot || !lineEl || !main || !h1) return;
+  if (!magic || !qrSlot || !main || !h1) return;
 
-  const line = createLine(lineEl);
-  let persistent = ""; // the finale text a reaction must restore (qrPrompt / hello / phoneLeft / ...)
+  const page = setupPage(lineEl, openRoom);
+  const { setFinale } = page;
   let connected = false;
-  let reactionTimer: number | undefined;
+  const setConnected = (on: boolean) => {
+    connected = on;
+    page.setConnected(on);
+  };
 
   console.log(lines.consoleNote);
   qrSlot.setAttribute("aria-label", lines.qrAlt);
-
-  // --- the slot: `#magic-line` stays rendered so its live region is always announced ----
-
-  function say(text: string): void {
-    line.say(text);
-  }
-
-  function setFinale(text: string): void {
-    clearTimeout(reactionTimer);
-    persistent = text;
-    say(text);
-  }
-
-  // --- reactions: once each, never while a phone is connected --------------------------
-
-  const fired = new Set<string>();
-  function react(key: string, text: string): void {
-    if (connected || fired.has(key)) return;
-    fired.add(key);
-    clearTimeout(reactionTimer);
-    say(text);
-    reactionTimer = window.setTimeout(() => say(persistent), REACTION_MS);
-  }
-
-  document.addEventListener("copy", () => {
-    if (document.getSelection()?.toString().includes(EMAIL)) react("copied", lines.copied);
-  });
-  window.addEventListener("resize", () => react("resized", lines.resized));
-
-  // --- visible clock -------------------------------------------------------------------
-
-  const clock = createVisibleClock(FINALE_AFTER_MS);
-  let wasHidden = false;
-  if (document.visibilityState === "visible") clock.visible(performance.now());
-  document.addEventListener("visibilitychange", () => {
-    const now = performance.now();
-    if (document.visibilityState === "visible") {
-      clock.visible(now);
-      if (wasHidden) react("back", lines.back);
-    } else {
-      wasHidden = true;
-      clock.hidden(now);
-    }
-  });
-  const poll = window.setInterval(() => {
-    if (clock.isDue(performance.now())) {
-      clearInterval(poll);
-      openRoom();
-    }
-  }, 1000);
 
   // --- the room ------------------------------------------------------------------------
 
@@ -139,7 +86,7 @@ function runComputer(): void {
       switch (msg.t) {
         case "hello":
           if (connected) return; // a phone briefly dropping and returning: silent
-          connected = true;
+          setConnected(true);
           fallback = false;
           showQr(false);
           setFinale(lines.hello);
@@ -166,7 +113,7 @@ function runComputer(): void {
           break;
         case "bye":
           if (!connected) return;
-          connected = false;
+          setConnected(false);
           settle();
           showQr(true);
           setFinale(lines.phoneLeft);
@@ -178,7 +125,7 @@ function runComputer(): void {
 
     ws.addEventListener("close", () => {
       // Never leave a QR code that can't work.
-      connected = false;
+      setConnected(false);
       settle();
       showQr(false);
       qrSlot!.innerHTML = "";
