@@ -1,8 +1,0 @@
-- title: Bad Role
-  company: Example Co
-  employmentType: Contract
-  startDate: not-a-date
-  endDate: null
-  description:
-    - One bullet
-  skills: []

@@ -1,28 +1,62 @@
 <!doctype html>
-<html lang="en" style="color-scheme: dark; background-color: #2f6f6f">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- site-meta -->
     <link rel="icon" href="/favicon.ico" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: #111;
+        --muted: #6b6b6b;
+        --bg: #fcfcfc;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --fg: #ededed; --muted: #a1a1a1; --bg: #111; }
+      }
+      body {
+        max-width: 30rem;
+        margin: 0 auto;
+        padding: 6rem 1.5rem;
+        background: var(--bg);
+        color: var(--fg);
+        font: 0.9375rem/1.65 system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1 { font-size: inherit; font-weight: 500; margin: 0; }
+      h2 { font-size: inherit; font-weight: 400; color: var(--muted); margin: 0 0 0.75rem; }
+      p { margin: 0; }
+      .role { color: var(--muted); }
+      section { margin-top: 3rem; }
+      ul { list-style: none; padding: 0; margin: 0; }
+      li { display: flex; gap: 1rem; margin: 0.375rem 0; }
+      li span { color: var(--muted); min-width: 5rem; }
+      a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 0.2em; }
+      a:hover { text-decoration-color: currentColor; }
+    </style>
   </head>
-  <body class="h-dvh overflow-hidden bg-x11-desktop antialiased">
-    <div id="root"></div>
-    <noscript>
-      <main style="font-family: ui-monospace, Menlo, monospace; padding: 1.5rem 1rem; max-width: 56rem; margin: 0 auto; line-height: 1.6; color: #e5e5e5; background: #000000">
-        <h1 style="font-size: 1rem">Pedro Primor — Software Engineer</h1>
-        <p>I build plugins and integrations for Adobe, Canva, Microsoft Office and Jira. The terminal on primor.me needs JavaScript; everything else works without it:</p>
+  <body>
+    <main>
+      <header>
+        <h1>Pedro Primor</h1>
+        <p class="role">Software engineer</p>
+      </header>
+      <section>
+        <p>
+          I build plugins and integrations for Adobe, Canva, Microsoft Office
+          and Jira. Based in Portugal, available for freelance work.
+        </p>
+      </section>
+      <section>
+        <h2>Contact</h2>
         <ul>
-          <li><a href="/services/" style="color: #00cdcd">Services and contact form</a></li>
-          <li><a href="mailto:hello@primor.me" style="color: #00cdcd">hello@primor.me</a></li>
-          <li><a href="https://github.com/pprimor" style="color: #00cdcd">github.com/pprimor</a></li>
-          <li><a href="https://www.linkedin.com/in/primor/" style="color: #00cdcd">linkedin.com/in/primor</a></li>
-          <li><a href="https://cv.primor.me/CV.pdf" style="color: #00cdcd">CV (PDF)</a></li>
+          <li><span>Email</span><a href="mailto:hello@primor.me">hello@primor.me</a></li>
+          <li><span>GitHub</span><a href="https://github.com/pprimor">pprimor</a></li>
+          <li><span>LinkedIn</span><a href="https://www.linkedin.com/in/primor/">primor</a></li>
+          <li><span>CV</span><a href="https://cv.primor.me/CV.pdf">PDF</a></li>
         </ul>
-      </main>
-    </noscript>
-    <script type="module" src="/main.tsx"></script>
+      </section>
+    </main>
   </body>
 </html>
-
-
